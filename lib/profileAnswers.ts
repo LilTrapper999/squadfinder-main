@@ -3,6 +3,7 @@
 // the matching engine consumes — plus the labels the score breakdown popup on /notifications uses.
 
 import { Game, GameQuestions, Profile, ProfileAnswers } from './types'
+import { GAME_SPECIFIC_QUESTIONS } from './mockData'
 
 /**
  * The key every game-specific answer is filed under.
@@ -121,6 +122,10 @@ export function missingRequiredAnswers(
     missing.push('Maps you know well')
   }
   if (gq?.weapons?.length && arr(gamesmanship.weapons).length === 0) missing.push('Weapons you run')
+  const specific = nestedGroup(gamesmanship as ProfileAnswers, 'specific')
+  for (const q of GAME_SPECIFIC_QUESTIONS[key] ?? []) {
+    if (q.required && !specific[q.id]) missing.push(q.label)
+  }
   if (arr(nestedGroup(answers, 'vibeCheck').personality).length === 0) missing.push('Personality vibe')
   if (arr(comms.languages).length === 0) missing.push('Languages you play in')
 

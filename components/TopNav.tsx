@@ -1,56 +1,113 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import HeaderActions from '@/components/ui/HeaderActions'
+import LogoMark from '@/components/ui/LogoMark'
+import { useApp } from '@/context/AppContext'
+import { useT } from '@/context/I18nContext'
+import { useWindowWidth } from '@/lib/useWindowWidth'
+
+const MOBILE_BREAKPOINT = 768
+
+/** Back target and trail for the pages inside the squad-finding flow. */
+const TRAILS: Record<string, { back: string; crumbs: string[] }> = {
+  '/select-game': { back: '/', crumbs: ['Select Game'] },
+  '/build-profile': { back: '/select-game', crumbs: ['Select Game', 'Build Profile'] },
+  '/squad-matches': { back: '/build-profile', crumbs: ['Squad Matches'] },
+  '/notifications': { back: '/squad-matches', crumbs: ['Notifications'] },
+}
 
 /**
- * Global top navigation bar — rendered by root layout on every page.
- * Per SPEC_AMENDMENT_02 FIX 2:
- *   - Settings icon (top-left, not clickable) — hidden on '/' (login)
- *
- * The old Home button is gone with the homepage; each page carries its own back control.
- * The notifications bell is here for pages that don't draw their own top bar (chat), while
- * select-game, build-profile and squad-matches render it in theirs. The login page has no
- * nav at all — there's no account yet.
+ * The one top bar, rendered by the root layout on every page: logo and name (to the game list),
+ * breadcrumbs where the page has them, and the header controls.
  */
 export default function TopNav() {
   const pathname = usePathname()
-
-  // Pages with their own top bar draw their own bell, so this one would be a duplicate.
-  const OWN_TOP_BAR = ['/', '/select-game', '/build-profile', '/squad-matches']
-  if (OWN_TOP_BAR.includes(pathname)) return null
-
-  // Legal pages are readable without an account, so a sign-out button there would be noise —
-  // and /reset-password is reached from an email link, mid-recovery.
-  const PUBLIC_PAGES = ['/privacy', '/terms', '/reset-password']
+  const router = useRouter()
+  const { t } = useT()
+  const { userId, selectedGame } = useApp()
+  const isMobile = useWindowWidth() < MOBILE_BREAKPOINT
+  const trail = TRAILS[pathname]
 
   return (
-    <div
+    <header
       style={{
-        height: '48px',
-        backgroundColor: '#0a0b0f',
-        borderBottom: '1px solid rgba(255,255,255,0.08)',
+        height: '52px',
+        backgroundColor: '#111318',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 20px',
+        gap: isMobile ? '10px' : '20px',
+        padding: isMobile ? '0 12px' : '0 24px',
         flexShrink: 0,
         position: 'relative',
-        zIndex: 10,
+        // Above the pages' background layers, so the header menus overlap page content.
+        zIndex: 20,
       }}
     >
-      {/* Settings — not implemented in this phase */}
-      <div
-        style={{ cursor: 'default', color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center' }}
-        aria-hidden="true"
+      <Link
+        href={userId ? '/select-game' : '/'}
+        style={{
+          fontFamily: 'var(--font-rajdhani), sans-serif',
+          fontSize: isMobile ? '15px' : '18px',
+          fontWeight: 700,
+          color: '#e8a020',
+          letterSpacing: '0.05em',
+          textDecoration: 'none',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          flexShrink: 0,
+          minHeight: '44px',
+        }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      </div>
+        <LogoMark size={isMobile ? 24 : 28} />
+        <span>SQUADFINDER</span>
+      </Link>
 
-      <HeaderActions showSignOut={!PUBLIC_PAGES.includes(pathname)} />
-    </div>
+      {trail && (
+        <nav style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
+          <button
+            type="button"
+            onClick={() => router.push(trail.back)}
+            style={{ background: 'none', border: 'none', color: '#8b95a5', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, minHeight: '44px' }}
+          >
+            {t('← Back')}
+          </button>
+          {/* No room for the trail on a phone — the logo and the controls come first */}
+          {!isMobile &&
+            trail.crumbs.map((crumb) => (
+              <span key={crumb} style={{ display: 'inline-flex', gap: '8px', alignItems: 'center', color: '#8b95a5', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                <span aria-hidden="true" style={{ fontSize: '12px' }}>/</span>
+                {t(crumb)}
+              </span>
+            ))}
+        </nav>
+      )}
+
+      <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: '18px', minWidth: 0, flexShrink: 0 }}>
+        {pathname === '/squad-matches' && selectedGame && !isMobile && (
+          <span
+            style={{
+              padding: '4px 12px',
+              backgroundColor: 'rgba(232,160,32,0.08)',
+              border: '1px solid rgba(232,160,32,0.2)',
+              borderRadius: '20px',
+              fontSize: '12px',
+              color: '#e8a020',
+              fontWeight: 500,
+              maxWidth: '320px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {selectedGame.name}
+          </span>
+        )}
+        <HeaderActions />
+      </div>
+    </header>
   )
 }

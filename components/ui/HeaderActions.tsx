@@ -1,19 +1,22 @@
 'use client'
 
+import { useApp } from '@/context/AppContext'
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher'
 import NotificationBell from '@/components/ui/NotificationBell'
-import SignOutButton from '@/components/ui/SignOutButton'
+import ProfileMenu from '@/components/ui/ProfileMenu'
 
 /**
- * Language switcher + notifications bell + sign out — the controls every signed-in page carries
- * top-right. Public pages that can be read while signed out pass showSignOut={false}.
+ * Language switcher + notifications bell + profile icon — the top-right controls of the top bar.
+ * Everything except the language switcher needs an account, so a signed-out visitor sees only
+ * the switcher.
  */
-export default function HeaderActions({ showSignOut = true }: { showSignOut?: boolean }) {
+export default function HeaderActions() {
+  const { userId } = useApp()
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexShrink: 0 }}>
       <LanguageSwitcher />
-      <NotificationBell />
-      {showSignOut && <SignOutButton />}
+      {userId && <NotificationBell />}
+      {userId && <ProfileMenu />}
     </div>
   )
 }

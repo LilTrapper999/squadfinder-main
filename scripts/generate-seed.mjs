@@ -1,5 +1,6 @@
 // Regenerates supabase/seed.sql from the current lib/mockData.ts catalogue.
-// Run with: node scripts/generate-seed.mjs
+// Run with: npm run seed:generate
+// Drift check (writes nothing, exits 1 if supabase/seed.sql is stale): npm run check:seed
 //
 // Compiles lib/mockData.ts + lib/types.ts to plain JS in a temp dir (using the
 // `typescript` devDependency, so no extra tooling is required), imports the
@@ -10,7 +11,7 @@
 
 import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -93,6 +94,7 @@ try {
       const version = g.versions[0]
       gameRows.push({
         id: baseUuid,
+        slug: g.id,
         name: g.name,
         category: g.category,
         mark: g.mark,
@@ -123,6 +125,7 @@ try {
 
       gameRows.push({
         id: baseUuid,
+        slug: baseId,
         name: baseName,
         category: sample.category,
         mark: sample.mark,
@@ -141,6 +144,7 @@ try {
         const version = g.versions[0]
         gameRows.push({
           id: uuidv5(`game:${g.id}`, NAMESPACE),
+          slug: g.id,
           name: g.name,
           category: g.category,
           mark: g.mark,
@@ -173,6 +177,12 @@ try {
     })
   }
 
+  const slugs = new Set()
+  for (const g of gameRows) {
+    if (slugs.has(g.slug)) throw new Error(`duplicate games.slug "${g.slug}"`)
+    slugs.add(g.slug)
+  }
+
   // --- Step 3: emit SQL ---
 
   const lines = []
@@ -183,13 +193,14 @@ try {
   lines.push('')
   lines.push(`-- ${gameRows.length} games (${gameRows.filter(g => !g.isSelectable).length} non-selectable reference-data anchors)`)
   lines.push('insert into public.games')
-  lines.push('  (id, name, category, mark, logo_url, steam_app_id, platforms, is_mobile, has_team_feature, base_game_id, version_label, version_date, is_selectable)')
+  lines.push('  (id, slug, name, category, mark, logo_url, steam_app_id, platforms, is_mobile, has_team_feature, base_game_id, version_label, version_date, is_selectable)')
   lines.push('values')
   lines.push(
     gameRows
       .map((g) => {
         const values = [
           sqlStr(g.id),
+          sqlStr(g.slug),
           sqlStr(g.name),
           sqlStr(g.category),
           sqlStr(g.mark),
@@ -205,10 +216,11 @@ try {
         ]
         return `  (${values.join(', ')})`
       })
-      .join(',\n') + ';'
+      .join(',\n')
   )
   lines.push(`-- resolve base_game_id -> games(id) is already correct above since anchors are inserted`)
   lines.push('on conflict (id) do update set')
+  lines.push('  slug = excluded.slug,')
   lines.push('  name = excluded.name,')
   lines.push('  category = excluded.category,')
   lines.push('  mark = excluded.mark,')
@@ -229,7 +241,7 @@ try {
   lines.push(
     referenceRows
       .map((r) => `  (${sqlStr(r.gameId)}, ${sqlJsonb(r.maps)}, ${sqlJsonb(r.weapons)}, ${sqlJsonb(r.roles)})`)
-      .join(',\n') + ';'
+      .join(',\n')
   )
   lines.push('on conflict (game_id) do update set')
   lines.push('  maps = excluded.maps,')
@@ -238,9 +250,23 @@ try {
   lines.push('')
 
   const outPath = path.join(repoRoot, 'supabase', 'seed.sql')
-  writeFileSync(outPath, lines.join('\n'), 'utf8')
-  console.log(`Wrote ${outPath}`)
-  console.log(`  games: ${gameRows.length}, reference-data rows: ${referenceRows.length}`)
+  const generated = lines.join('\n')
+
+  if (process.argv.includes('--check')) {
+    // Drift check (npm run check:seed): the committed seed must equal what the catalogue produces now.
+    const onDisk = existsSync(outPath) ? readFileSync(outPath, 'utf8') : ''
+    const same = (s) => s.replace(/\r\n/g, '\n').trimEnd()
+    if (same(onDisk) !== same(generated)) {
+      console.error('supabase/seed.sql is out of date with lib/mockData.ts. Run: npm run seed:generate')
+      process.exitCode = 1
+    } else {
+      console.log(`seed.sql is up to date (games: ${gameRows.length}, reference-data rows: ${referenceRows.length})`)
+    }
+  } else {
+    writeFileSync(outPath, generated, 'utf8')
+    console.log(`Wrote ${outPath}`)
+    console.log(`  games: ${gameRows.length}, reference-data rows: ${referenceRows.length}`)
+  }
 } finally {
   rmSync(tmpDir, { recursive: true, force: true })
 }

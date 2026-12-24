@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useT } from '@/context/I18nContext'
 import { useApp } from '@/context/AppContext'
-import { GAME_QUESTIONS, GAME_SPECIFIC_QUESTIONS } from '@/lib/mockData'
+import { useCatalogue } from '@/context/CatalogueContext'
+import { GAME_SPECIFIC_QUESTIONS } from '@/lib/mockData'
 import type { Question } from '@/lib/types'
 import GameQuestionBlock from '@/components/profile/QuestionBlock'
+import QuestionLabel from '@/components/profile/QuestionLabel'
 import CheckboxGrid from '@/components/ui/CheckboxGrid'
 import LanguagePicker from '@/components/ui/LanguagePicker'
 import Slider from '@/components/ui/Slider'
+import { ERROR_MESSAGES, toRpcError } from '@/lib/db/rpc'
 import { useWindowWidth } from '@/lib/useWindowWidth'
 import WelcomeBanner from '@/components/ui/WelcomeBanner'
 // Tick labels — 3 anchors only: [0.0, 5.0, 10.0] (SPEC_AMENDMENT_02 FIX 1). Shared with the
@@ -42,7 +45,7 @@ const SUB_REQUIRED: Record<SubCard, string[]> = {
   basics: ['Your role'],
   maps: ['Maps you know well'],
   weapons: ['Weapons you run'],
-  specific: [],
+  specific: ['Preferred zone tier'],
 }
 
 // ─── Vibe Check — personality options ────────────────────────────────────────
@@ -82,43 +85,6 @@ function GroupHeader({ label, subtext }: { label: string; subtext?: string }) {
         </p>
       )}
     </div>
-  )
-}
-
-function QuestionLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
-  const { t } = useT()
-  return (
-    <p
-      style={{
-        margin: '0 0 10px',
-        fontSize: '14px',
-        fontWeight: 500,
-        color: '#d0d8e4',
-        display: 'flex',
-        alignItems: 'baseline',
-        flexWrap: 'wrap',
-        columnGap: '8px',
-        rowGap: '2px',
-      }}
-    >
-      <span>{children}</span>
-      {required !== undefined && (
-        <span
-          style={{
-            // Required reads as a warning, Optional stays quiet background text
-            fontSize: required ? '11px' : '10px',
-            fontWeight: required ? 700 : 400,
-            color: required ? '#ff3b3b' : 'rgba(255,255,255,0.3)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            whiteSpace: 'nowrap',
-            textShadow: required ? '0 0 8px rgba(255,59,59,0.5)' : 'none',
-          }}
-        >
-          {required ? t('Required') : t('Optional')}
-        </span>
-      )}
-    </p>
   )
 }
 
@@ -202,7 +168,7 @@ function CommsSlider({ chat, voice, onChange }: {
                 left: `${(i / maxIndex) * 100}%`,
                 transform: i === 0 ? 'none' : i === maxIndex ? 'translateX(-100%)' : 'translateX(-50%)',
                 fontSize: '9px',
-                color: i === activeIndex ? '#e8a020' : 'rgba(255,255,255,0.4)',
+                color: i === activeIndex ? '#e8a020' : 'rgba(255,255,255,0.62)',
                 fontWeight: i === activeIndex ? 600 : 400,
                 whiteSpace: 'nowrap',
               }}
@@ -298,7 +264,7 @@ function RoleMatchRadioRow({ value, onChange, columns }: {
               <span style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: isSelected ? '#e8a020' : 'rgba(255,255,255,0.8)', userSelect: 'none' }}>
                 {t(opt.label)}
               </span>
-              <span style={{ display: 'block', fontSize: '10px', color: 'rgba(255,255,255,0.35)', userSelect: 'none', marginTop: '1px' }}>
+              <span style={{ display: 'block', fontSize: '10px', color: 'rgba(255,255,255,0.62)', userSelect: 'none', marginTop: '1px' }}>
                 {t(opt.subtitle)}
               </span>
             </span>
@@ -314,7 +280,10 @@ function RoleMatchRadioRow({ value, onChange, columns }: {
 export default function ProfileForm() {
   const router = useRouter()
   const { t } = useT()
-  const { selectedGame, profileAnswers, updateProfileAnswer } = useApp()
+  const { selectedGame, profileAnswers, updateProfileAnswer, saveMyProfile } = useApp()
+  const { questions } = useCatalogue()
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const width = useWindowWidth()
   const isMobile = width < MOBILE_BREAKPOINT
 
@@ -328,7 +297,7 @@ export default function ProfileForm() {
   useEffect(() => {
     if (!selectedGame) router.replace('/select-game')
   }, [selectedGame, router])
-  const gq = GAME_QUESTIONS[key]
+  const gq = questions[key]
 
   // ── helpers ──────────────────────────────────────────────────────────────────
   // Nested key helpers for the game-agnostic groups (e.g. 'vibeCheck.personality')
@@ -454,9 +423,20 @@ export default function ProfileForm() {
     else if (step > 0) goTo(step - 1, 0)
   }
 
-  function handleSubmit() {
-    if (!canSubmit) return
-    router.push('/squad-matches')
+  async function handleSubmit() {
+    if (!canSubmit || saving) return
+    setSaving(true)
+    setSaveError(null)
+    try {
+      // Saves to the database when signed in; a no-op for the dev bypass.
+      await saveMyProfile()
+      router.push('/squad-matches')
+    } catch (e) {
+      // Never show a raw database/network message: map it to a translated one.
+      const code = toRpcError(e).code
+      setSaveError(code === 'unknown' ? t('Could not save your profile. Please try again.') : t(ERROR_MESSAGES[code]))
+      setSaving(false)
+    }
   }
 
   // ── render ────────────────────────────────────────────────────────────────────
@@ -470,7 +450,7 @@ export default function ProfileForm() {
         {t('Step {current} of {total}', { current: step + 1, total: STEP_COUNT })}
       </p>
       {step === 1 && (
-        <p style={{ margin: '-6px 0 14px', fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>
+        <p style={{ margin: '-6px 0 14px', fontSize: '11px', color: 'rgba(255,255,255,0.62)' }}>
           {t('Gamesmanship · part {current} of {total}', { current: subStep + 1, total: subCount })}
         </p>
       )}
@@ -487,8 +467,8 @@ export default function ProfileForm() {
             game={selectedGame}
             subtext={
               <>
-                <span style={{ display: 'block', marginBottom: '10px' }}>
-                  {t('How should we call you?')}
+                <span style={{ display: 'block', marginBottom: '14px', fontSize: '26px', color: '#ffffff' }}>
+                  {t('Enter your actual in-game username for {game}', { game: selectedGame?.title ?? selectedGame?.name ?? '' })}
                 </span>
                 <input
                   type="text"
@@ -512,9 +492,6 @@ export default function ProfileForm() {
                     boxSizing: 'border-box',
                   }}
                 />
-                <span style={{ display: 'block', margin: '8px 0 0', fontSize: '11px', color: 'rgba(255,255,255,0.35)', lineHeight: 1.4 }}>
-                  {t("This is specific to this game — build a profile for another game and you'll set a different username.")}
-                </span>
               </>
             }
           />
@@ -530,18 +507,6 @@ export default function ProfileForm() {
 
           {/* Sub-card 1 — skill level, your role, role matching style */}
           {card === 'basics' && (<>
-          {/* G1 — Skill */}
-          <QuestionBlock>
-            <QuestionLabel required={false}>{t('Skill level')}</QuestionLabel>
-            <Slider
-              value={gamesNum('skill')}
-              onChange={(v) => updateGamesmanship('skill', v)}
-              tickLabels={SKILL_LABELS}
-            />
-          </QuestionBlock>
-
-          {/* In-game username moved to step 1 (the welcome banner) */}
-
           {/* G4 — Roles */}
           {gq?.roles && gq.roles.length > 0 && (
             <QuestionBlock>
@@ -607,7 +572,7 @@ export default function ProfileForm() {
                             style={{
                               display: 'block',
                               fontSize: '10px',
-                              color: 'rgba(255,255,255,0.35)',
+                              color: 'rgba(255,255,255,0.62)',
                               userSelect: 'none',
                               marginTop: '1px',
                             }}
@@ -633,6 +598,16 @@ export default function ProfileForm() {
               })()}
               onChange={(v) => updateGamesmanship('roleMatchPreference', v)}
               columns={isMobile ? 1 : 3}
+            />
+          </QuestionBlock>
+
+          {/* G1 — Skill */}
+          <QuestionBlock>
+            <QuestionLabel required={false}>{t('Skill level')}</QuestionLabel>
+            <Slider
+              value={gamesNum('skill')}
+              onChange={(v) => updateGamesmanship('skill', v)}
+              tickLabels={SKILL_LABELS}
             />
           </QuestionBlock>
           </>)}
@@ -680,7 +655,7 @@ export default function ProfileForm() {
           {card === 'weapons' && gq?.weapons && gq.weapons.length > 0 && (
             <QuestionBlock>
               <QuestionLabel required={true}>{t('Weapons — pick at least 1')}</QuestionLabel>
-              <p style={{ margin: '-4px 0 6px', fontSize: '11px', color: 'rgba(255,255,255,0.35)' }}>
+              <p style={{ margin: '-4px 0 6px', fontSize: '11px', color: 'rgba(255,255,255,0.62)' }}>
                 {t('Pick as many as you like, from any category.')}
               </p>
               {gq.weapons.map((cat) => (
@@ -716,19 +691,9 @@ export default function ProfileForm() {
         <div style={{ breakInside: 'avoid', marginBottom: '28px' }}>
           <GroupHeader label="Vibe Check" subtext="Applies to every game" />
 
-          {/* V1 — Rage level */}
-          <QuestionBlock>
-            <QuestionLabel required={false}>{t('Rage level')}</QuestionLabel>
-            <Slider
-              value={nestedNum('vibeCheck', 'rageLevel')}
-              onChange={(v) => updateNested('vibeCheck', 'rageLevel', v)}
-              tickLabels={RAGE_LABELS}
-            />
-          </QuestionBlock>
-
           {/* V2 — Personality */}
           <QuestionBlock>
-            <QuestionLabel required={true}>{t('Personality vibe')} <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)' }}>{t('(pick all that apply)')}</span></QuestionLabel>
+            <QuestionLabel required={true}>{t('Personality vibe')} <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.62)' }}>{t('(pick all that apply)')}</span></QuestionLabel>
             <div
               style={{
                 display: 'grid',
@@ -775,6 +740,16 @@ export default function ProfileForm() {
               })}
             </div>
           </QuestionBlock>
+
+          {/* V1 — Rage level */}
+          <QuestionBlock>
+            <QuestionLabel required={false}>{t('Rage level')}</QuestionLabel>
+            <Slider
+              value={nestedNum('vibeCheck', 'rageLevel')}
+              onChange={(v) => updateNested('vibeCheck', 'rageLevel', v)}
+              tickLabels={RAGE_LABELS}
+            />
+          </QuestionBlock>
         </div>
         )}
 
@@ -786,13 +761,22 @@ export default function ProfileForm() {
             style={{
               margin: '0 0 20px',
               fontSize: '11px',
-              color: 'rgba(255,255,255,0.35)',
+              color: 'rgba(255,255,255,0.62)',
               fontFamily: 'Inter, sans-serif',
               lineHeight: 1.4,
             }}
           >
             {t('Languages determine your match score. Chat and mic preferences are shown to potential squadmates.')}
           </p>
+
+          {/* C2 — Languages */}
+          <QuestionBlock>
+            <QuestionLabel required={true}>{t('Languages you play in')}</QuestionLabel>
+            <LanguagePicker
+              selected={nestedArr('comms', 'languages')}
+              onChange={(v) => updateNested('comms', 'languages', v)}
+            />
+          </QuestionBlock>
 
           {/* C1 — Comms style (replaces separate chat/voice yes-no toggles) */}
           <QuestionBlock>
@@ -801,15 +785,6 @@ export default function ProfileForm() {
               chat={nestedStr('comms', 'willingToChat')}
               voice={nestedStr('comms', 'willingToSpeak')}
               onChange={handleCommsStyleChange}
-            />
-          </QuestionBlock>
-
-          {/* C2 — Languages */}
-          <QuestionBlock>
-            <QuestionLabel required={true}>{t('Languages you play in')}</QuestionLabel>
-            <LanguagePicker
-              selected={nestedArr('comms', 'languages')}
-              onChange={(v) => updateNested('comms', 'languages', v)}
             />
           </QuestionBlock>
         </div>
@@ -890,13 +865,13 @@ export default function ProfileForm() {
 
         <button
           onClick={isLastStep ? handleSubmit : goNext}
-          disabled={!stepComplete}
+          disabled={!stepComplete || saving}
           style={{
             padding: '14px 32px',
             borderRadius: '8px',
             border: 'none',
             backgroundColor: stepComplete ? '#e8a020' : 'rgba(255,255,255,0.05)',
-            color: stepComplete ? '#0a0b0f' : '#4a5568',
+            color: stepComplete ? '#0a0b0f' : '#8b95a5',
             fontSize: '15px',
             fontWeight: 700,
             cursor: stepComplete ? 'pointer' : 'not-allowed',
@@ -908,6 +883,9 @@ export default function ProfileForm() {
         >
           {isLastStep ? t('FIND MY SQUAD →') : t('Next →')}
         </button>
+        {saveError && (
+          <p role="alert" style={{ margin: '12px 0 0', fontSize: '13px', color: '#ef4444' }}>{saveError}</p>
+        )}
         </div>
       </div>
       </div>
