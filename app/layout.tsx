@@ -52,7 +52,7 @@ export default function RootLayout({
               <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
                 <SkipLink />
                 <OfflineBanner />
-                {/* Global nav, for pages that don't draw their own top bar */}
+                {/* The top bar, on every page */}
                 <TopNav />
                 <main id="main-content" tabIndex={-1} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', outline: 'none' }}>
                   {children}

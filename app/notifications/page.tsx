@@ -2,7 +2,6 @@
 
 import RequireAuth from '@/components/auth/RequireAuth'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
 import { ERROR_MESSAGES } from '@/lib/db/rpc'
 import { useT } from '@/context/I18nContext'
@@ -16,7 +15,6 @@ import RequestCard from '@/components/notifications/RequestCard'
 import ReportDialog from '@/components/reports/ReportDialog'
 import GameTile from '@/components/game-select/GameTile'
 import AnimatedBackground from '@/components/ui/AnimatedBackground'
-import LogoMark from '@/components/ui/LogoMark'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 
 const MOBILE_BREAKPOINT = 768
@@ -93,7 +91,6 @@ export default function NotificationsPage() {
 }
 
 function NotificationsPageInner() {
-  const router = useRouter()
   const { t } = useT()
   const {
     profileAnswers,
@@ -150,50 +147,6 @@ function NotificationsPageInner() {
       }}
     >
       <AnimatedBackground />
-
-      {/* Top bar */}
-      <div
-        style={{
-          height: '52px',
-          backgroundColor: '#111318',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: isMobile ? '0 16px' : '0 24px',
-          gap: '10px',
-          flexShrink: 0,
-          overflow: 'hidden',
-          // Must sit above the fixed, opaque AnimatedBackground (z-index 0)
-          position: 'relative',
-          zIndex: 1,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '16px', minWidth: 0, overflow: 'hidden' }}>
-          {!isMobile && (
-            <span style={{
-              fontFamily: 'var(--font-rajdhani), sans-serif',
-              fontSize: '16px',
-              fontWeight: 700,
-              color: '#e8a020',
-              letterSpacing: '0.05em',
-              flexShrink: 0,
-            }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><LogoMark size={22} />SQUADFINDER</span>
-            </span>
-          )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <button
-              onClick={() => router.push('/squad-matches')}
-              style={{ background: 'none', border: 'none', color: '#8b95a5', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
-            >
-              {t('← Back')}
-            </button>
-            <span style={{ color: '#8b95a5', fontSize: '12px', flexShrink: 0 }}>/</span>
-            <span style={{ color: '#8b95a5', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('Notifications')}</span>
-          </div>
-        </div>
-      </div>
 
       {/* Everything below the top bar scrolls together */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative', zIndex: 1 }}>

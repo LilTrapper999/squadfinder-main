@@ -14,9 +14,7 @@ import { useDiscovery } from '@/lib/useDiscovery'
 import MatchCard from '@/components/matches/MatchCard'
 import AlliesPanel from '@/components/matches/AlliesPanel'
 import AnimatedBackground from '@/components/ui/AnimatedBackground'
-import HeaderActions from '@/components/ui/HeaderActions'
 import RequireAuth from '@/components/auth/RequireAuth'
-import LogoMark from '@/components/ui/LogoMark'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 
 const MOBILE_BREAKPOINT = 768
@@ -75,6 +73,7 @@ function SquadMatches() {
   const matchColumns = isMobile ? 1 : isTablet ? 2 : 3
 
   const username = usernameFor(profileAnswers, key).trim()
+  const gameTitle = selectedGame?.title ?? selectedGame?.name ?? ''
 
   // The server stops listing a candidate once a request is pending / answered, so cards the
   // user has acted on are kept from earlier loads for as long as the page is open.
@@ -156,68 +155,11 @@ function SquadMatches() {
         />
       )}
 
-      {/* Top bar */}
-      <div
-        style={{
-          height: '52px',
-          backgroundColor: '#111318',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: isMobile ? '0 16px' : '0 24px',
-          gap: '10px',
-          flexShrink: 0,
-          overflow: 'hidden',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '16px', minWidth: 0, overflow: 'hidden' }}>
-          {!isMobile && (
-            <span style={{
-              fontFamily: 'var(--font-rajdhani), sans-serif',
-              fontSize: '16px',
-              fontWeight: 700,
-              color: '#e8a020',
-              letterSpacing: '0.05em',
-              flexShrink: 0,
-            }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><LogoMark size={22} />SQUADFINDER</span>
-            </span>
-          )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <button
-              onClick={() => router.push('/build-profile')}
-              style={{ background: 'none', border: 'none', color: '#8b95a5', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, minHeight: '44px' }}
-            >
-              {t('← Back')}
-            </button>
-            <span aria-hidden="true" style={{ color: '#8b95a5', fontSize: '12px', flexShrink: 0 }}>/</span>
-            <span style={{ color: '#8b95a5', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('Squad Matches')}</span>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '14px' : '18px', minWidth: 0, flexShrink: 0 }}>
-          {selectedGame && !isMobile && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '6px',
-              padding: '4px 12px',
-              backgroundColor: 'rgba(232,160,32,0.08)',
-              border: '1px solid rgba(232,160,32,0.2)',
-              borderRadius: '20px',
-              minWidth: 0,
-              overflow: 'hidden',
-            }}>
-              <span style={{ fontSize: '12px', color: '#e8a020', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{selectedGame.name}</span>
-            </div>
-          )}
-
-          <HeaderActions />
-        </div>
-      </div>
-
       <div style={{ padding: isMobile ? '16px 16px 0' : '20px 28px 0', flexShrink: 0 }}>
         <h1 className="main-heading" style={{ fontSize: 'clamp(24px, 6vw, 40px)', margin: 0 }}>
-          {username ? t('{name}, YOUR SQUAD AWAITS', { name: username }) : t('YOUR SQUAD AWAITS')}
+          {username
+            ? t('{name}, draft your squad for {game}', { name: username, game: gameTitle })
+            : t('Draft your squad for {game}', { game: gameTitle })}
         </h1>
       </div>
 
@@ -274,6 +216,7 @@ function SquadMatches() {
             >
               {cards.map(({ candidate, breakdown, request }, i) => (
                 <MatchCard
+                  gameName={gameTitle}
                   key={candidate.matchRef}
                   candidate={candidate}
                   index={i + 1}

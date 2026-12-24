@@ -11,8 +11,8 @@ interface WelcomeBannerProps {
 }
 
 /**
- * The "Welcome, Commander" letterbox. Shared so /build-profile and /squad-matches stay
- * identical — the selected game is shown as its catalogue logo rather than spelled out.
+ * The "Welcome, Commander" letterbox. Shown on the first step of /build-profile:
+ * the selected game's catalogue logo, with the page's content stacked underneath.
  */
 export default function WelcomeBanner({ game, subtext }: WelcomeBannerProps) {
   const { t } = useT()
@@ -27,7 +27,9 @@ export default function WelcomeBanner({ game, subtext }: WelcomeBannerProps) {
         border: '1px solid rgba(232,160,32,0.15)',
         borderRadius: '10px',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
+        textAlign: 'center',
         gap: '20px',
       }}
     >
@@ -35,9 +37,9 @@ export default function WelcomeBanner({ game, subtext }: WelcomeBannerProps) {
       {game && (
         <div
           style={{
-            flexShrink: 0,
-            width: '132px',
-            height: '62px',
+            width: '100%',
+            maxWidth: '396px',
+            aspectRatio: '132 / 62',
             borderRadius: '8px',
             overflow: 'hidden',
             backgroundColor: '#0a0b0f',
@@ -53,13 +55,13 @@ export default function WelcomeBanner({ game, subtext }: WelcomeBannerProps) {
               src={game.logoUrl}
               alt={game.name}
               onError={() => setImgError(true)}
-              style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px', display: 'block' }}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '12px', display: 'block' }}
             />
           ) : (
             <span
               style={{
                 fontFamily: 'var(--font-rajdhani), sans-serif',
-                fontSize: '11px',
+                fontSize: '33px',
                 fontWeight: 700,
                 color: '#e8a020',
                 textAlign: 'center',
@@ -73,7 +75,7 @@ export default function WelcomeBanner({ game, subtext }: WelcomeBannerProps) {
         </div>
       )}
 
-      <div style={{ minWidth: 0 }}>
+      <div style={{ minWidth: 0, width: '100%' }}>
         <p
           style={{
             margin: '0 0 8px',

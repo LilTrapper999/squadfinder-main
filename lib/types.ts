@@ -9,6 +9,8 @@ export interface GameVersion {
 export interface Game {
   id: string
   name: string
+  /** The game's name without the version, for running text; `name` includes the version */
+  title?: string
   category: GameCategory
   mark: string
   logoUrl?: string
@@ -108,6 +110,8 @@ export interface RoleOption {
 export interface Question {
   id: string
   label: string
+  /** Shown as Required and enforced by missingRequiredAnswers(); otherwise Optional */
+  required?: boolean
   type: 'radio' | 'multiselect' | 'slider' | 'select' | 'chips' | 'roles'
   options?: QuestionOption[]
   roleOptions?: RoleOption[]

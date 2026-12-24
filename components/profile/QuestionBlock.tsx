@@ -3,6 +3,7 @@
 import { Question } from '@/lib/types'
 import Chip from '@/components/ui/Chip'
 import Slider from '@/components/ui/Slider'
+import QuestionLabel from '@/components/profile/QuestionLabel'
 import { useT } from '@/context/I18nContext'
 
 interface QuestionBlockProps {
@@ -27,16 +28,7 @@ export default function QuestionBlock({ question, value, onChange }: QuestionBlo
 
   return (
     <div style={{ marginBottom: '28px', breakInside: 'avoid' }}>
-      <p
-        style={{
-          margin: '0 0 14px',
-          fontSize: '14px',
-          fontWeight: 500,
-          color: '#d0d8e4',
-        }}
-      >
-        {t(question.label)}
-      </p>
+      <QuestionLabel required={!!question.required}>{t(question.label)}</QuestionLabel>
 
       {/* Radio */}
       {question.type === 'radio' && question.options && (
@@ -90,32 +82,49 @@ export default function QuestionBlock({ question, value, onChange }: QuestionBlo
 
       {/* Select dropdown */}
       {question.type === 'select' && question.options && (
-        <select
-          value={strValue}
-          onChange={(e) => onChange(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '10px 14px',
-            backgroundColor: '#1a1d26',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '6px',
-            color: strValue ? '#ffffff' : '#8b95a5',
-            fontSize: '14px',
-            fontFamily: 'inherit',
-            cursor: 'pointer',
-            appearance: 'none',
-            outline: 'none',
-          }}
-        >
-          <option value="" disabled>
-            {t('Select an option')}
-          </option>
-          {question.options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.label)}
+        <div style={{ position: 'relative' }}>
+          <select
+            value={strValue}
+            onChange={(e) => onChange(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 14px',
+              paddingInlineEnd: '40px',
+              minHeight: '44px',
+              backgroundColor: '#1a1d26',
+              border: '1px solid rgba(232,160,32,0.45)',
+              borderRadius: '6px',
+              color: strValue ? '#ffffff' : '#8b95a5',
+              fontSize: '14px',
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+              appearance: 'none',
+            }}
+          >
+            <option value="" disabled>
+              {t('Select an option')}
             </option>
-          ))}
-        </select>
+            {question.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.label)}
+              </option>
+            ))}
+          </select>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#e8a020"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{ position: 'absolute', insetInlineEnd: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
       )}
 
       {/* Decimal slider (0–100 internally, display /10) */}

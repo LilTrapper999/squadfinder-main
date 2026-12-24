@@ -123,6 +123,7 @@ const ABI_QUESTIONS: Question[] = [
   {
     id: 'zoneTier',
     label: 'Preferred zone tier',
+    required: true,
     type: 'select',
     options: [
       { value: 'green',    label: 'Green Zone' },
@@ -1177,6 +1178,7 @@ export const GAMES_BY_CATEGORY: Record<GameCategory, Game[]> = {
         ...game,
         id: multi ? `${game.id}-${version.id}` : game.id,
         name: `${game.name}: ${version.label}`,
+        title: game.name,
         baseId: game.id,
         versions: [version],
         platforms: undefined,

@@ -8,6 +8,7 @@ import { useCatalogue } from '@/context/CatalogueContext'
 import { GAME_SPECIFIC_QUESTIONS } from '@/lib/mockData'
 import type { Question } from '@/lib/types'
 import GameQuestionBlock from '@/components/profile/QuestionBlock'
+import QuestionLabel from '@/components/profile/QuestionLabel'
 import CheckboxGrid from '@/components/ui/CheckboxGrid'
 import LanguagePicker from '@/components/ui/LanguagePicker'
 import Slider from '@/components/ui/Slider'
@@ -44,7 +45,7 @@ const SUB_REQUIRED: Record<SubCard, string[]> = {
   basics: ['Your role'],
   maps: ['Maps you know well'],
   weapons: ['Weapons you run'],
-  specific: [],
+  specific: ['Preferred zone tier'],
 }
 
 // ─── Vibe Check — personality options ────────────────────────────────────────
@@ -84,43 +85,6 @@ function GroupHeader({ label, subtext }: { label: string; subtext?: string }) {
         </p>
       )}
     </div>
-  )
-}
-
-function QuestionLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
-  const { t } = useT()
-  return (
-    <p
-      style={{
-        margin: '0 0 10px',
-        fontSize: '14px',
-        fontWeight: 500,
-        color: '#d0d8e4',
-        display: 'flex',
-        alignItems: 'baseline',
-        flexWrap: 'wrap',
-        columnGap: '8px',
-        rowGap: '2px',
-      }}
-    >
-      <span>{children}</span>
-      {required !== undefined && (
-        <span
-          style={{
-            // Required reads as a warning, Optional stays quiet background text
-            fontSize: required ? '11px' : '10px',
-            fontWeight: required ? 700 : 400,
-            color: required ? '#ff3b3b' : 'rgba(255,255,255,0.62)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            whiteSpace: 'nowrap',
-            textShadow: required ? '0 0 8px rgba(255,59,59,0.5)' : 'none',
-          }}
-        >
-          {required ? t('Required') : t('Optional')}
-        </span>
-      )}
-    </p>
   )
 }
 
@@ -503,8 +467,8 @@ export default function ProfileForm() {
             game={selectedGame}
             subtext={
               <>
-                <span style={{ display: 'block', marginBottom: '10px' }}>
-                  {t('How should we call you?')}
+                <span style={{ display: 'block', marginBottom: '14px', fontSize: '26px', color: '#ffffff' }}>
+                  {t('Enter your actual in-game username for {game}', { game: selectedGame?.title ?? selectedGame?.name ?? '' })}
                 </span>
                 <input
                   type="text"
@@ -528,9 +492,6 @@ export default function ProfileForm() {
                     boxSizing: 'border-box',
                   }}
                 />
-                <span style={{ display: 'block', margin: '8px 0 0', fontSize: '11px', color: 'rgba(255,255,255,0.62)', lineHeight: 1.4 }}>
-                  {t("This is specific to this game — build a profile for another game and you'll set a different username.")}
-                </span>
               </>
             }
           />
@@ -546,18 +507,6 @@ export default function ProfileForm() {
 
           {/* Sub-card 1 — skill level, your role, role matching style */}
           {card === 'basics' && (<>
-          {/* G1 — Skill */}
-          <QuestionBlock>
-            <QuestionLabel required={false}>{t('Skill level')}</QuestionLabel>
-            <Slider
-              value={gamesNum('skill')}
-              onChange={(v) => updateGamesmanship('skill', v)}
-              tickLabels={SKILL_LABELS}
-            />
-          </QuestionBlock>
-
-          {/* In-game username moved to step 1 (the welcome banner) */}
-
           {/* G4 — Roles */}
           {gq?.roles && gq.roles.length > 0 && (
             <QuestionBlock>
@@ -651,6 +600,16 @@ export default function ProfileForm() {
               columns={isMobile ? 1 : 3}
             />
           </QuestionBlock>
+
+          {/* G1 — Skill */}
+          <QuestionBlock>
+            <QuestionLabel required={false}>{t('Skill level')}</QuestionLabel>
+            <Slider
+              value={gamesNum('skill')}
+              onChange={(v) => updateGamesmanship('skill', v)}
+              tickLabels={SKILL_LABELS}
+            />
+          </QuestionBlock>
           </>)}
 
           {/* Sub-card 2 — maps, with an explicit "none" for beginners */}
@@ -732,16 +691,6 @@ export default function ProfileForm() {
         <div style={{ breakInside: 'avoid', marginBottom: '28px' }}>
           <GroupHeader label="Vibe Check" subtext="Applies to every game" />
 
-          {/* V1 — Rage level */}
-          <QuestionBlock>
-            <QuestionLabel required={false}>{t('Rage level')}</QuestionLabel>
-            <Slider
-              value={nestedNum('vibeCheck', 'rageLevel')}
-              onChange={(v) => updateNested('vibeCheck', 'rageLevel', v)}
-              tickLabels={RAGE_LABELS}
-            />
-          </QuestionBlock>
-
           {/* V2 — Personality */}
           <QuestionBlock>
             <QuestionLabel required={true}>{t('Personality vibe')} <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.62)' }}>{t('(pick all that apply)')}</span></QuestionLabel>
@@ -791,6 +740,16 @@ export default function ProfileForm() {
               })}
             </div>
           </QuestionBlock>
+
+          {/* V1 — Rage level */}
+          <QuestionBlock>
+            <QuestionLabel required={false}>{t('Rage level')}</QuestionLabel>
+            <Slider
+              value={nestedNum('vibeCheck', 'rageLevel')}
+              onChange={(v) => updateNested('vibeCheck', 'rageLevel', v)}
+              tickLabels={RAGE_LABELS}
+            />
+          </QuestionBlock>
         </div>
         )}
 
@@ -810,6 +769,15 @@ export default function ProfileForm() {
             {t('Languages determine your match score. Chat and mic preferences are shown to potential squadmates.')}
           </p>
 
+          {/* C2 — Languages */}
+          <QuestionBlock>
+            <QuestionLabel required={true}>{t('Languages you play in')}</QuestionLabel>
+            <LanguagePicker
+              selected={nestedArr('comms', 'languages')}
+              onChange={(v) => updateNested('comms', 'languages', v)}
+            />
+          </QuestionBlock>
+
           {/* C1 — Comms style (replaces separate chat/voice yes-no toggles) */}
           <QuestionBlock>
             <QuestionLabel required={false}>{t('In-game Comms Style')}</QuestionLabel>
@@ -817,15 +785,6 @@ export default function ProfileForm() {
               chat={nestedStr('comms', 'willingToChat')}
               voice={nestedStr('comms', 'willingToSpeak')}
               onChange={handleCommsStyleChange}
-            />
-          </QuestionBlock>
-
-          {/* C2 — Languages */}
-          <QuestionBlock>
-            <QuestionLabel required={true}>{t('Languages you play in')}</QuestionLabel>
-            <LanguagePicker
-              selected={nestedArr('comms', 'languages')}
-              onChange={(v) => updateNested('comms', 'languages', v)}
             />
           </QuestionBlock>
         </div>

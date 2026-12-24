@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { Ally } from '@/lib/types'
 import { useApp } from '@/context/AppContext'
@@ -292,6 +293,12 @@ export default function AlliesPanel({ allies }: AlliesPanelProps) {
           flexShrink: 0,
         }}
       >
+        <Link
+          href="/select-game"
+          style={{ display: 'inline-block', marginBottom: '14px', fontSize: '13px', fontWeight: 600, color: '#e8a020', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+        >
+          {t('Draft Your squad for another game')}
+        </Link>
         <p
           className="sub-heading"
           style={{

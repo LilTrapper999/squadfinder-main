@@ -8,6 +8,8 @@ import ScoreBars from '@/components/notifications/ScoreBars'
 
 interface MatchCardProps {
   candidate: MatchCandidate
+  /** Named in the copy button's hint */
+  gameName: string
   /** 1-based position — the card is only ever "Match 01" until the request is accepted */
   index: number
   breakdown: MatchBreakdown
@@ -21,12 +23,13 @@ interface MatchCardProps {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export default function MatchCard({ candidate, index, breakdown, request, ally, onSend, onWithdraw }: MatchCardProps) {
+export default function MatchCard({ candidate, gameName, index, breakdown, request, ally, onSend, onWithdraw }: MatchCardProps) {
   const { t } = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [gone, setGone] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [hintOpen, setHintOpen] = useState(false)
 
   const label = t('Match {n}', { n: pad(index) })
   const accepted = request?.status === 'accepted' && !!ally
@@ -97,20 +100,54 @@ export default function MatchCard({ candidate, index, breakdown, request, ally, 
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '12px', gap: '8px' }}>
-        <h3 className="main-heading" style={{ fontSize: '18px', letterSpacing: '0.05em', textTransform: accepted ? 'none' : 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+        <h3 className="main-heading" style={{ fontSize: '18px', letterSpacing: '0.05em', textTransform: accepted ? 'none' : 'uppercase', display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, position: 'relative', zIndex: 2 }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{accepted ? ally!.username : label}</span>
           {accepted && (
-            <button
-              type="button"
-              onClick={copyUsername}
-              aria-label={t('Copy username')}
-              title={copied ? t('Copied!') : t('Copy username')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: copied ? '#22c55e' : 'rgba(255,255,255,0.6)', padding: '4px', display: 'flex' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                {copied ? <polyline points="20 6 9 17 4 12" /> : (<><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>)}
-              </svg>
-            </button>
+            <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={copyUsername}
+                onMouseEnter={() => setHintOpen(true)}
+                onMouseLeave={() => setHintOpen(false)}
+                onFocus={() => setHintOpen(true)}
+                onBlur={() => setHintOpen(false)}
+                aria-label={t('Copy this username and search it in {game}.', { game: gameName })}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: copied ? '#22c55e' : 'rgba(255,255,255,0.62)', padding: '4px', display: 'flex' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {copied ? <polyline points="20 6 9 17 4 12" /> : (<><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>)}
+                </svg>
+              </button>
+              {hintOpen && (
+                <span
+                  role="tooltip"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    // Centred on the icon, so it stays on screen wherever the username ends
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    width: '200px',
+                    zIndex: 30,
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    backgroundColor: '#0a0b0f',
+                    border: '1px solid rgba(232,160,32,0.4)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+                    color: '#ffffff',
+                    fontFamily: 'Inter, sans-serif',
+                    fontSize: '12px',
+                    fontWeight: 400,
+                    letterSpacing: 'normal',
+                    textTransform: 'none',
+                    lineHeight: 1.4,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {copied ? t('Copied!') : t('Copy this username and search it in {game}.', { game: gameName })}
+                </span>
+              )}
+            </span>
           )}
         </h3>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
@@ -146,7 +183,7 @@ export default function MatchCard({ candidate, index, breakdown, request, ally, 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {!request && !gone && (
           <button type="button" disabled={unavailable || busy} onClick={() => run(() => onSend(candidate.matchRef))} style={ctaStyle(true, unavailable)}>
-            {unavailable ? t('Player Offline') : busy ? t('Waiting...') : t('Request to Squad')}
+            {unavailable ? t('Player Offline') : busy ? t('Waiting...') : t('Request to join your Squad')}
           </button>
         )}
         {!request && gone && (

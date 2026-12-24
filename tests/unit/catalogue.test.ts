@@ -71,6 +71,7 @@ describe('required answers, every catalogue game', () => {
           weapons: gq?.weapons?.length ? [gq.weapons[0].weapons[0]] : [],
           skill: 50,
           roleMatchPreference: 50,
+          specific: key === 'abi' ? { zoneTier: 'green' } : {},
         },
       },
       vibeCheck: { personality: ['chill'], rageLevel: 20 },
@@ -104,6 +105,12 @@ describe('required answers, every catalogue game', () => {
       // "I don't know any maps" is an explicit, accepted answer
       expect(without((a) => ((g(a).maps = []), (g(a).noMaps = true)))).not.toContain('Maps you know well')
     }
+  })
+
+  it('Arena Breakout: Infinite also requires a zone tier', () => {
+    const a = fill('abi')
+    ;(a.gamesmanship as Record<string, Record<string, unknown>>).abi.specific = {}
+    expect(missingRequiredAnswers('abi', a, SNAPSHOT.questions.abi)).toEqual(['Preferred zone tier'])
   })
 
   it("one game's answers never satisfy another game's profile", () => {
