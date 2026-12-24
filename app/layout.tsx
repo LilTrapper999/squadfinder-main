@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   title: { default: 'SquadFinder', template: '%s | SquadFinder' },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Proves site ownership to Google Search Console; removing it drops the verification.
+  verification: { google: 'Qx47OO0PYjNkZJG3LM2EoJAobPEs7YnrVH0VVhkzQuY' },
   openGraph: { type: 'website', siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION },
   twitter: { card: 'summary_large_image', title: SITE_NAME, description: SITE_DESCRIPTION },
 }
